@@ -8,10 +8,16 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+  external_node_modules = ["sharp"]
 
 [[redirects]]
   from = "/api/admin/*"
   to = "/.netlify/functions/admin/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/media/*"
+  to = "/.netlify/functions/media/:splat"
   status = 200
 
 [[redirects]]
