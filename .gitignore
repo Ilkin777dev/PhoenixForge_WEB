@@ -1,0 +1,27 @@
+# Dependencies
+**/node_modules/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+
+# Build output
+**/dist/
+**/build/
+
+# Uploaded files — перенесём отдельно
+server/uploads/
+
+# Local Netlify state
+.netlify/
+
+# Logs
+*.log
+
+# Database backups
+*.dump
+*.backup
+
+# System files
+.DS_Store
+Thumbs.db

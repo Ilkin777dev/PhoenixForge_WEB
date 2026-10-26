@@ -1,0 +1,386 @@
+.builder-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.builder-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 660px;
+  align-items: center;
+  overflow: hidden;
+  background: #14130f;
+}
+
+.builder-hero-image {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.builder-hero-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(8, 8, 7, 0.94),
+    rgba(8, 8, 7, 0.74) 35%,
+    rgba(8, 8, 7, 0.1)
+  );
+}
+
+.builder-hero-content {
+  width: min(100%, 780px);
+  padding: 60px 40px;
+}
+
+.builder-hero h1 > span {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.builder-hero h1 > span:nth-child(even) {
+  color: #cead78;
+}
+
+.builder-section {
+  padding: 64px 0;
+}
+
+.builder-heading {
+  margin-bottom: 30px;
+}
+
+.builder-heading .section-description {
+  margin-top: 24px;
+}
+
+.builder-buttons:empty {
+  display: none;
+}
+
+.builder-banner {
+  margin: 30px 0 60px;
+  padding: 40px;
+  border: 1px solid #514633;
+  background: #171613;
+}
+
+.builder-banner .builder-heading {
+  margin-bottom: 0;
+}
+
+.builder-content-image {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+  object-fit: cover;
+}
+
+.admin-page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 18px 4%;
+  border-bottom: 1px solid #393126;
+  background: #171613;
+  color: #cead78;
+  font-size: 14px;
+}
+
+.admin-page-navigation .active {
+  color: #efe9df;
+}
+
+.editor-shell {
+  padding: 24px;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.editor-toolbar strong {
+  color: #cead78;
+  font-size: 15px;
+}
+
+.editor-toolbar p {
+  color: #a49c8f;
+  font-size: 13px;
+}
+
+.editor-workspace {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.editor-sidebar {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid #514633;
+  background: #171613;
+}
+
+.editor-sidebar fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor-sidebar h3 {
+  margin: 26px 0 14px;
+  font-size: 15px;
+}
+
+.editor-sidebar hr {
+  margin: 26px 0;
+  border: 0;
+  border-top: 1px solid #393126;
+}
+
+.editor-field {
+  display: block;
+  margin: 18px 0;
+}
+
+.editor-field > span {
+  display: block;
+  margin-bottom: 9px;
+  color: #d3c6b2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.editor-field input,
+.editor-field textarea,
+.editor-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #514633;
+  border-radius: 0;
+  color: #efe9df;
+  background: #0e0e0c;
+  font: inherit;
+  font-size: 13px;
+}
+
+.editor-field textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.editor-list-button,
+.editor-small-button {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #393126;
+  color: #d2c5b0;
+  background: #10100e;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.editor-list-button {
+  margin-bottom: 7px;
+}
+
+.editor-list-button.is-selected {
+  border-color: #cead78;
+  color: #cead78;
+}
+
+.editor-block-row {
+  margin-bottom: 12px;
+}
+
+.editor-order {
+  display: flex;
+  gap: 8px;
+}
+
+.editor-order button {
+  padding: 5px 16px;
+  border: 1px solid #514633;
+  color: #cead78;
+  background: #10100e;
+}
+
+.editor-sidebar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.editor-social-item {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #393126;
+}
+
+.editor-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #d3c6b2;
+  font-size: 13px;
+}
+
+.editor-check input {
+  accent-color: #cead78;
+}
+
+.editor-image-thumb {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  max-height: 160px;
+  object-fit: cover;
+}
+
+.editor-help {
+  color: #a49c8f;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.editor-preview {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #393126;
+  background: #0b0b0a;
+}
+
+.editor-preview .site-shell {
+  width: 100%;
+}
+
+.editor-preview-note {
+  margin: 0 0 18px;
+  color: #cead78;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.editor-preview-socials {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 24px 10px;
+  color: #cead78;
+  font-size: 12px;
+}
+
+.editor-block {
+  position: relative;
+  outline: 1px dashed #514633;
+  outline-offset: -2px;
+  cursor: pointer;
+}
+
+.editor-block:hover,
+.editor-block--selected {
+  outline: 2px solid #cead78;
+}
+
+.editor-block--hidden {
+  opacity: 0.4;
+}
+
+.editor-block-label {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: 4px;
+  padding: 5px 9px;
+  color: #15120e;
+  background: #cead78;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.editor-preview .builder-section {
+  padding-right: 18px;
+  padding-left: 18px;
+}
+
+.editor-preview .product-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1000px) {
+  .editor-workspace {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+
+  .editor-preview .product-grid,
+  .editor-preview .journey-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-preview .journey-grid article + article {
+    border-top: 1px solid #393126;
+    border-left: 0;
+  }
+
+  .editor-preview .builder-hero-content {
+    padding: 50px 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .builder-hero {
+    min-height: 560px;
+  }
+
+  .builder-hero-content {
+    padding: 44px 24px;
+  }
+
+  .builder-hero-shade {
+    background: rgba(8, 8, 7, 0.7);
+  }
+
+  .builder-section {
+    padding: 40px 0;
+  }
+
+  .builder-banner {
+    padding: 26px;
+  }
+
+  .editor-shell {
+    padding: 16px;
+  }
+
+  .editor-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .editor-sidebar {
+    position: static;
+    max-height: none;
+  }
+}
