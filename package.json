@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "@netlify/database": "^2.0.1"
+    "@netlify/database": "^2.0.1",
+    "bcryptjs": "^3.0.3"
   }
 }
