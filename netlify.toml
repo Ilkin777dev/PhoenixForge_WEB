@@ -11,6 +11,16 @@
   external_node_modules = ["sharp"]
 
 [[redirects]]
+  from = "/api/admin/site"
+  to = "/.netlify/functions/site-editor"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/site/*"
+  to = "/.netlify/functions/site-editor/:splat"
+  status = 200
+
+[[redirects]]
   from = "/api/admin/*"
   to = "/.netlify/functions/admin/:splat"
   status = 200
