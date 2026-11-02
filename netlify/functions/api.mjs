@@ -14,17 +14,14 @@ function json(data, status = 200, extraHeaders = {}) {
 }
 
 function getPath(url) {
+  const prefix = '/.netlify/functions/api';
   let pathname = url.pathname;
 
-  // Поддерживаем как исходный /api/...,
-  // так и внутренний адрес Netlify Function.
-  const functionPrefix = '/.netlify/functions/api';
-
   if (
-    pathname === functionPrefix ||
-    pathname.startsWith(`${functionPrefix}/`)
+    pathname === prefix ||
+    pathname.startsWith(`${prefix}/`)
   ) {
-    pathname = `/api${pathname.slice(functionPrefix.length)}`;
+    pathname = `/api${pathname.slice(prefix.length)}`;
   }
 
   return pathname.replace(/\/+$/, '') || '/';
@@ -60,20 +57,77 @@ function paginationFrom(url) {
   };
 }
 
+function buildTree(categories) {
+  const nodes = new Map(
+    categories.map((category) => [
+      category.id,
+      {
+        ...category,
+        children: [],
+      },
+    ]),
+  );
+
+  const roots = [];
+
+  for (const category of categories) {
+    const node = nodes.get(category.id);
+
+    if (category.parent_id === null) {
+      roots.push(node);
+    } else {
+      nodes.get(category.parent_id)?.children.push(node);
+    }
+  }
+
+  return roots;
+}
+
+const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const branchSql = `
+  WITH RECURSIVE branch AS (
+    SELECT id
+    FROM catalog_categories
+    WHERE slug = $1
+
+    UNION
+
+    SELECT c.id
+    FROM catalog_categories c
+    JOIN branch b ON c.parent_id = b.id
+  )
+`;
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const pathname = getPath(url);
 
-  // Административный API подключим отдельным этапом.
-  // До этого изменения данных через него недоступны.
+  if (pathname === '/api/contact') {
+    if (request.method !== 'POST') {
+      return json(
+        { message: 'Bu metod dəstəklənmir.' },
+        405,
+        { Allow: 'POST' },
+      );
+    }
+
+    return json(
+      {
+        message:
+          'Əlaqə forması hələ aktiv deyil. Instagram-da bizə yaz.',
+      },
+      503,
+    );
+  }
+
   if (
     pathname === '/api/admin' ||
     pathname.startsWith('/api/admin/')
   ) {
     return json(
       {
-        message:
-          'Administrator xidməti hələ qoşulmayıb.',
+        message: 'Administrator API yönləndirilməsini yoxla.',
       },
       503,
     );
@@ -81,13 +135,9 @@ export default async function handler(request) {
 
   if (request.method !== 'GET') {
     return json(
-      {
-        message: 'Bu metod dəstəklənmir.',
-      },
+      { message: 'Bu metod dəstəklənmir.' },
       405,
-      {
-        Allow: 'GET',
-      },
+      { Allow: 'GET' },
     );
   }
 
@@ -125,6 +175,24 @@ export default async function handler(request) {
       });
     }
 
+    if (pathname === '/api/categories') {
+      const categories = await database.sql`
+        SELECT
+          id,
+          parent_id,
+          name,
+          slug,
+          sort_order
+        FROM catalog_categories
+        ORDER BY sort_order, id
+      `;
+
+      return json({
+        data: categories,
+        tree: buildTree(categories),
+      });
+    }
+
     if (pathname === '/api/products') {
       const pagination = paginationFrom(url);
 
@@ -137,37 +205,101 @@ export default async function handler(request) {
         );
       }
 
+      const categorySlug = url.searchParams.get('category');
+
+      if (
+        categorySlug !== null &&
+        (
+          categorySlug.length > 160 ||
+          !slugPattern.test(categorySlug)
+        )
+      ) {
+        return json(
+          {
+            message: 'Kateqoriya ünvanı düzgün deyil.',
+          },
+          400,
+        );
+      }
+
+      let category = null;
+
+      if (categorySlug !== null) {
+        const rows = await database.sql`
+          SELECT id, parent_id, name, slug
+          FROM catalog_categories
+          WHERE slug = ${categorySlug}
+        `;
+
+        if (!rows[0]) {
+          return json(
+            {
+              message: 'Kateqoriya tapılmadı.',
+            },
+            404,
+          );
+        }
+
+        category = rows[0];
+      }
+
       const { page, limit, offset } = pagination;
 
-      const products = await database.sql`
-        SELECT
-          id,
-          slug,
-          name,
-          category,
-          short_description,
-          price,
-          currency,
-          cover_image,
-          is_featured,
-          is_demo
-        FROM products
-        WHERE is_published = TRUE
-        ORDER BY created_at DESC, id DESC
-        LIMIT ${limit}
-        OFFSET ${offset}
-      `;
+      const products = await database.sql.unsafe(
+        `
+          ${branchSql}
 
-      const count = await database.sql`
-        SELECT COUNT(*)::integer AS total
-        FROM products
-        WHERE is_published = TRUE
-      `;
+          SELECT
+            p.id,
+            p.slug,
+            p.name,
+            p.category,
+            p.category_id,
+            c.name AS category_name,
+            p.short_description,
+            p.price,
+            p.currency,
+            p.cover_image,
+            p.is_featured,
+            p.is_demo
+          FROM products p
+          LEFT JOIN catalog_categories c
+            ON c.id = p.category_id
+          WHERE p.is_published = TRUE
+            AND (
+              $1::text IS NULL
+              OR p.category_id IN (
+                SELECT id FROM branch
+              )
+            )
+          ORDER BY p.created_at DESC, p.id DESC
+          LIMIT $2 OFFSET $3
+        `,
+        [categorySlug, limit, offset],
+      );
+
+      const count = await database.sql.unsafe(
+        `
+          ${branchSql}
+
+          SELECT COUNT(*)::integer AS total
+          FROM products p
+          WHERE p.is_published = TRUE
+            AND (
+              $1::text IS NULL
+              OR p.category_id IN (
+                SELECT id FROM branch
+              )
+            )
+        `,
+        [categorySlug],
+      );
 
       const total = Number(count[0].total);
 
       return json({
         data: products,
+        category,
 
         pagination: {
           page,
@@ -187,14 +319,16 @@ export default async function handler(request) {
         );
       } catch {
         return json(
-          { message: 'Məhsul ünvanı düzgün deyil.' },
+          {
+            message: 'Məhsul ünvanı düzgün deyil.',
+          },
           400,
         );
       }
 
       if (
         slug.length > 160 ||
-        !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)
+        !slugPattern.test(slug)
       ) {
         return json(
           {
@@ -204,29 +338,33 @@ export default async function handler(request) {
         );
       }
 
-      const products = await database.sql`
+      const rows = await database.sql`
         SELECT
-          id,
-          slug,
-          name,
-          category,
-          short_description,
-          description,
-          price,
-          currency,
-          cover_image,
-          gallery,
-          is_featured,
-          is_demo,
-          created_at,
-          updated_at
-        FROM products
-        WHERE slug = ${slug}
-          AND is_published = TRUE
+          p.id,
+          p.slug,
+          p.name,
+          p.category,
+          p.category_id,
+          c.name AS category_name,
+          p.short_description,
+          p.description,
+          p.price,
+          p.currency,
+          p.cover_image,
+          p.gallery,
+          p.is_featured,
+          p.is_demo,
+          p.created_at,
+          p.updated_at
+        FROM products p
+        LEFT JOIN catalog_categories c
+          ON c.id = p.category_id
+        WHERE p.slug = ${slug}
+          AND p.is_published = TRUE
         LIMIT 1
       `;
 
-      if (!products[0]) {
+      if (!rows[0]) {
         return json(
           {
             message: 'Məhsul tapılmadı.',
@@ -235,8 +373,42 @@ export default async function handler(request) {
         );
       }
 
+      const product = rows[0];
+
+      const categories = await database.sql`
+        SELECT id, parent_id, name, slug
+        FROM catalog_categories
+      `;
+
+      const byId = new Map(
+        categories.map((category) => [
+          category.id,
+          category,
+        ]),
+      );
+
+      const categoryPath = [];
+      const visited = new Set();
+
+      let current = byId.get(product.category_id);
+
+      while (current && !visited.has(current.id)) {
+        visited.add(current.id);
+
+        categoryPath.unshift({
+          id: current.id,
+          name: current.name,
+          slug: current.slug,
+        });
+
+        current = byId.get(current.parent_id);
+      }
+
       return json({
-        data: products[0],
+        data: {
+          ...product,
+          category_path: categoryPath,
+        },
       });
     }
 
@@ -247,7 +419,10 @@ export default async function handler(request) {
       404,
     );
   } catch (error) {
-    console.error('Public API error:', error);
+    console.error('Public API error:', {
+      name: error?.name,
+      code: error?.code,
+    });
 
     return json(
       {
