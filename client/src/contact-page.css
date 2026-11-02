@@ -1,0 +1,128 @@
+.phnx-contact-page {
+  padding: 32px 0 48px;
+}
+
+.phnx-contact-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-bottom: 32px;
+
+  color: #a49c8f;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.phnx-contact-breadcrumbs a {
+  color: #cead78;
+  text-decoration: none;
+}
+
+.phnx-contact-breadcrumbs [aria-current="page"] {
+  color: #efe9df;
+}
+
+.phnx-contact-page .home-contact {
+  margin: 0;
+}
+
+.phnx-contact-page .home-contact-title {
+  font-size: clamp(36px, 4vw, 56px);
+}
+
+.phnx-contact-methods {
+  display: grid;
+  gap: 14px;
+
+  margin-top: 32px;
+}
+
+.phnx-contact-method {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 20px 22px;
+
+  border: 1px solid #76603c;
+  border-radius: 4px;
+
+  background: rgba(15, 17, 13, 0.75);
+  color: #efe9df;
+
+  text-decoration: none;
+
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.phnx-contact-method:hover {
+  border-color: #cead78;
+  background: rgba(35, 31, 22, 0.92);
+}
+
+.phnx-contact-method > span {
+  color: #b8a17c;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+}
+
+.phnx-contact-method > strong {
+  color: #efe9df;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.phnx-contact-method > small {
+  color: #cead78;
+  font-size: 12px;
+}
+
+.phnx-contact-method:focus-visible {
+  outline: 2px solid #cead78;
+  outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  .phnx-contact-page {
+    padding: 26px 0 40px;
+  }
+
+  .phnx-contact-breadcrumbs {
+    margin-bottom: 24px;
+    font-size: 12px;
+  }
+
+  .phnx-contact-methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .phnx-contact-method {
+    min-width: 0;
+    padding: 18px;
+  }
+
+  .phnx-contact-method > strong {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .phnx-contact-methods {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phnx-contact-method {
+    transition: none;
+  }
+}

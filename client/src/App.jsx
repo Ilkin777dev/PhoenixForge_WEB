@@ -11,13 +11,18 @@ import {
 } from 'react-router';
 
 import {
-  CatalogPage,
   ProductPage,
   StudioPage,
   NotFoundPage,
 } from './pages/SitePages.jsx';
 
+import AboutPage from './pages/AboutPage.jsx';
+import ContactPage from './pages/ContactPage.jsx';
+
 import AdminPage from './pages/AdminPage.jsx';
+
+import CategoriesAdminPage from './pages/CategoriesAdminPage.jsx';
+
 import SiteEditorPage from './pages/SiteEditorPage.jsx';
 
 import {
@@ -26,7 +31,18 @@ import {
   ManagedHomePage,
 } from './components/SiteContent.jsx';
 
+import {
+  CatalogProvider,
+} from './components/CatalogContext.jsx';
+
+import {
+  CatalogNavigation,
+  CatalogPage,
+} from './components/CatalogExperience.jsx';
+
 import './site.css';
+import './catalog-structure.css';
+import './catalog-header-fix.css';
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -59,7 +75,10 @@ function PublicShell() {
 
           <span className="brand-text">
             PHOENIX FORGE
-            <small>CUSTOM AIRSOFT ATELIER</small>
+
+            <small>
+              CUSTOM DESIGN ATELIER
+            </small>
           </span>
         </Link>
 
@@ -67,19 +86,22 @@ function PublicShell() {
           className="main-navigation"
           aria-label="Əsas naviqasiya"
         >
-          <NavLink to="/" end>
-            Ana səhifə
+          <NavLink to="/about">
+            Haqqımızda
           </NavLink>
 
-          <NavLink to="/catalog">
-            Kataloq
+          <CatalogNavigation />
+
+          <NavLink to="/contact">
+            Əlaqə
           </NavLink>
 
-          <NavLink to="/studio">
-            3D studiya
-          </NavLink>
-
-          <SiteSocials />
+          <Link
+            className="phnx-nav-studio"
+            to="/studio"
+          >
+            Öz dizaynını yarat ↗
+          </Link>
         </nav>
       </header>
 
@@ -88,9 +110,13 @@ function PublicShell() {
       </main>
 
       <footer className="site-footer">
-        <span>PHOENIX FORGE</span>
+        <Link to="/">
+          PHOENIX FORGE
+        </Link>
 
-        <span>DESIGN / PRINT / COAT</span>
+        <span>
+          DESIGN / PRINT / COAT
+        </span>
 
         <SiteSocials />
       </footer>
@@ -113,15 +139,24 @@ function AdminLayout() {
         className="admin-page-navigation"
         aria-label="Administrator bölmələri"
       >
-        <NavLink to="/admin" end>
+        <NavLink
+          to="/admin"
+          end
+        >
           Məhsullar
+        </NavLink>
+
+        <NavLink to="/admin/categories">
+          Kateqoriyalar
         </NavLink>
 
         <NavLink to="/admin/site">
           Sayt redaktoru
         </NavLink>
 
-        <Link to="/">Sayta qayıt ↗</Link>
+        <Link to="/">
+          Sayta qayıt ↗
+        </Link>
       </nav>
 
       <Outlet />
@@ -129,47 +164,73 @@ function AdminLayout() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
+      <CatalogProvider>
+        <ScrollToTop />
 
-      <Routes>
-        <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<AdminPage />} />
+        <Routes>
+          <Route element={<AdminLayout />}>
+            <Route
+              path="/admin"
+              element={<AdminPage />}
+            />
 
-          <Route
-            path="/admin/site"
-            element={<SiteEditorPage />}
-          />
-        </Route>
+            <Route
+              path="/admin/categories"
+              element={<CategoriesAdminPage />}
+            />
 
-        <Route element={<PublicLayout />}>
-          <Route index element={<ManagedHomePage />} />
+            <Route
+              path="/admin/site"
+              element={<SiteEditorPage />}
+            />
+          </Route>
 
-          <Route
-            path="/catalog"
-            element={<CatalogPage />}
-          />
+          <Route element={<PublicLayout />}>
+            <Route
+              index
+              element={<ManagedHomePage />}
+            />
 
-          <Route
-            path="/catalog/:slug"
-            element={<ProductPage />}
-          />
+            <Route
+              path="/about"
+              element={<AboutPage />}
+            />
 
-          <Route
-            path="/studio"
-            element={<StudioPage />}
-          />
+            <Route
+              path="/contact"
+              element={<ContactPage />}
+            />
 
-          <Route
-            path="*"
-            element={<NotFoundPage />}
-          />
-        </Route>
-      </Routes>
+            <Route
+              path="/catalog"
+              element={<CatalogPage />}
+            />
+
+            <Route
+              path="/catalog/category/:categorySlug"
+              element={<CatalogPage />}
+            />
+
+            <Route
+              path="/catalog/:slug"
+              element={<ProductPage />}
+            />
+
+            <Route
+              path="/studio"
+              element={<StudioPage />}
+            />
+
+            <Route
+              path="*"
+              element={<NotFoundPage />}
+            />
+          </Route>
+        </Routes>
+      </CatalogProvider>
     </BrowserRouter>
   );
 }
-
-export default App;

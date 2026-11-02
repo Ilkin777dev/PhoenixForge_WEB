@@ -7,7 +7,10 @@ import {
 
 import { Link } from 'react-router';
 
+import ContactCta from './ContactCta.jsx';
+
 import '../site-editor.css';
+import '../home-about.css';
 
 const SiteContext = createContext(null);
 
@@ -117,8 +120,13 @@ export function SiteProvider({ children }) {
     <SiteContext.Provider
       value={{
         ...state,
+
         retry() {
-          setState({ document: null, error: '' });
+          setState({
+            document: null,
+            error: '',
+          });
+
           setAttempt((previous) => previous + 1);
         },
       }}
@@ -130,7 +138,9 @@ export function SiteProvider({ children }) {
 
 export function SiteSocials({ socials }) {
   const site = useContext(SiteContext);
-  const links = socials ?? site?.document?.socials ?? [];
+
+  const links =
+    socials ?? site?.document?.socials ?? [];
 
   return (
     <>
@@ -166,7 +176,9 @@ function ProductsBlock({ limit }) {
       try {
         const response = await fetch(
           `/api/products?page=1&limit=${limit}`,
-          { signal: controller.signal },
+          {
+            signal: controller.signal,
+          },
         );
 
         if (!response.ok) {
@@ -199,7 +211,11 @@ function ProductsBlock({ limit }) {
   }, [limit]);
 
   if (state.loading) {
-    return <p role="status">Məhsullar yüklənir...</p>;
+    return (
+      <p role="status">
+        Məhsullar yüklənir...
+      </p>
+    );
   }
 
   if (state.error) {
@@ -295,7 +311,60 @@ function Buttons({ block }) {
   );
 }
 
+function AboutBlock({ block }) {
+  return (
+    <section
+      className="home-about"
+      aria-label={block.title || 'Haqqımızda'}
+    >
+      {block.image && (
+        <img
+          className="home-about-image"
+          src={block.image}
+          alt=""
+          loading="lazy"
+        />
+      )}
+
+      <div className="home-about-content">
+        <p className="eyebrow">
+          {block.eyebrow}
+        </p>
+
+        <h2 className="home-about-title builder-text">
+          {block.title}
+        </h2>
+
+        <p className="home-about-description builder-text">
+          {block.text}
+        </p>
+
+        <Buttons block={block} />
+      </div>
+    </section>
+  );
+}
+
 function BlockContent({ block }) {
+  if (
+    block.type === 'banner' &&
+    block.id === 'contact'
+  ) {
+    return (
+      <ContactCta
+        block={block}
+        actions={<Buttons block={block} />}
+      />
+    );
+  }
+
+  if (
+    block.type === 'text' &&
+    block.id === 'about'
+  ) {
+    return <AboutBlock block={block} />;
+  }
+
   if (block.type === 'hero') {
     return (
       <section className="builder-hero">
@@ -310,7 +379,9 @@ function BlockContent({ block }) {
         <div className="builder-hero-shade" />
 
         <div className="builder-hero-content">
-          <p className="eyebrow">{block.eyebrow}</p>
+          <p className="eyebrow">
+            {block.eyebrow}
+          </p>
 
           <h1>
             {block.title.split('\n').map((line, index) => (
@@ -320,7 +391,9 @@ function BlockContent({ block }) {
             ))}
           </h1>
 
-          <p className="hero-description">{block.text}</p>
+          <p className="hero-description">
+            {block.text}
+          </p>
 
           <Buttons block={block} />
         </div>
@@ -337,7 +410,9 @@ function BlockContent({ block }) {
       }
     >
       <div className="builder-heading">
-        <p className="eyebrow">{block.eyebrow}</p>
+        <p className="eyebrow">
+          {block.eyebrow}
+        </p>
 
         <h2 className="section-title builder-text">
           {block.title}
@@ -392,7 +467,9 @@ export function SiteRenderer({
   return (
     <>
       {document.blocks.map((block) => {
-        if (!editing && !block.visible) return null;
+        if (!editing && !block.visible) {
+          return null;
+        }
 
         return (
           <div
@@ -403,7 +480,11 @@ export function SiteRenderer({
                     selectedId === block.id
                       ? 'editor-block--selected'
                       : ''
-                  } ${!block.visible ? 'editor-block--hidden' : ''}`
+                  } ${
+                    !block.visible
+                      ? 'editor-block--hidden'
+                      : ''
+                  }`
                 : ''
             }
             onClickCapture={
@@ -441,7 +522,7 @@ export function ManagedHomePage() {
 
         <button
           type="button"
-          className="site-actiond site-action--gold"
+          className="site-action site-action--gold"
           onClick={site.retry}
         >
           Yenidən yoxla
@@ -452,7 +533,10 @@ export function ManagedHomePage() {
 
   if (!site.document) {
     return (
-      <div className="content-state" role="status">
+      <div
+        className="content-state"
+        role="status"
+      >
         Səhifə yüklənir...
       </div>
     );

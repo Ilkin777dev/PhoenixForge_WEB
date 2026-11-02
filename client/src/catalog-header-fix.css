@@ -1,0 +1,94 @@
+.site-shell .main-navigation .phnx-catalog-menu {
+  flex-shrink: 0;
+}
+
+.site-shell .main-navigation .phnx-catalog-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  margin: 0;
+  padding: 14px 0;
+
+  list-style: none;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu
+  > summary::marker {
+  content: "";
+}
+
+/* Убираем возможные дополнительные маркеры. */
+
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu
+  > summary::before,
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu
+  > summary::after {
+  display: none;
+  content: none;
+}
+
+/* Вместо текстового символа — SVG фиксированного размера. */
+
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu
+  > summary
+  > span {
+  display: inline-block;
+  flex: 0 0 14px;
+
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+
+  overflow: hidden;
+
+  font-size: 0;
+  line-height: 0;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m6 9 6 6 6-6' stroke='%23cead78' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 14px;
+
+  transform: rotate(0deg);
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+.site-shell
+  .main-navigation
+  .phnx-catalog-menu[open]
+  > summary
+  > span {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-shell
+    .main-navigation
+    .phnx-catalog-menu
+    > summary
+    > span {
+    transition: none;
+  }
+}
