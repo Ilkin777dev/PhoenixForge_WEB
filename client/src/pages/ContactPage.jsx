@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import ContactCta from '../components/ContactCta.jsx';
+import { SiteSocials } from '../components/SiteContent.jsx';
 
 import '../contact-page.css';
 
@@ -17,6 +18,44 @@ const contactBlock = {
   image: '/brand/contact-background.jpg',
 };
 
+function socialAddress(social) {
+  try {
+    const url = new URL(social.url);
+
+    const hostname = url.hostname.replace(/^www\./i, '');
+
+    const pathname = decodeURIComponent(url.pathname)
+      .replace(/\/+$/, '');
+
+    if (
+      hostname === 'instagram.com' ||
+      hostname === 'tiktok.com'
+    ) {
+      const username = pathname
+        .split('/')
+        .filter(Boolean)[0];
+
+      if (username) {
+        return `@${username.replace(/^@/, '')}`;
+      }
+    }
+
+    if (
+      url.protocol === 'mailto:' ||
+      url.protocol === 'tel:'
+    ) {
+      return decodeURIComponent(url.pathname);
+    }
+
+    return (
+      `${hostname}${pathname}${url.search}` ||
+      social.label
+    );
+  } catch {
+    return social.label;
+  }
+}
+
 export default function ContactPage() {
   return (
     <div className="phnx-contact-page">
@@ -28,9 +67,7 @@ export default function ContactPage() {
 
         <span aria-hidden="true">/</span>
 
-        <span aria-current="page">
-          Əlaqə
-        </span>
+        <span aria-current="page">Əlaqə</span>
       </nav>
 
       <ContactCta
@@ -43,25 +80,29 @@ export default function ContactPage() {
             >
               <span>TELEFON</span>
 
-              <strong>
-                +994-55-555-55-55
-              </strong>
+              <strong>+994-55-555-55-55</strong>
 
               <small>Zəng et ↗</small>
             </a>
 
-            <a
+            <SiteSocials
               className="phnx-contact-method"
-              href="https://www.instagram.com/phnx.forge/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>INSTAGRAM</span>
+              renderLabel={(social) => (
+                <>
+                  <span>
+                    {social.label.toLocaleUpperCase('az-AZ')}
+                  </span>
 
-              <strong>@phnx.forge</strong>
+                  <strong
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
+                    {socialAddress(social)}
+                  </strong>
 
-              <small>Mesaj göndər ↗</small>
-            </a>
+                  <small>Keçidə daxil ol ↗</small>
+                </>
+              )}
+            />
           </div>
         }
       />

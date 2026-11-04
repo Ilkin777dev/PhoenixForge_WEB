@@ -1,42 +1,47 @@
 import { getDatabase } from '@netlify/database';
-import { createHash, timingSafeEqual } from 'node:crypto';
+
+import {
+  createHash,
+  timingSafeEqual,
+} from 'node:crypto';
+
 import { z } from 'zod';
 
 import authHandler from '../lib/admin-auth.mjs';
 
-function json(data, status = 200, extra = {}) {
+import {
+  createStore,
+  fail,
+  pageKey,
+} from '../../shared/content-store.mjs';
+
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      ...extra,
+      ...extraHeaders,
     },
   });
 }
 
-function fail(message, status = 400) {
-  const error = new Error(message);
-  error.status = status;
-  throw error;
-}
-
-function getAction(request) {
-  const pathname = new URL(request.url).pathname;
-
-  for (const prefix of [
+function getAction(url) {
+  const prefixes = [
     '/api/admin/site',
     '/.netlify/functions/site-editor',
-  ]) {
+  ];
+
+  for (const prefix of prefixes) {
     if (
-      pathname === prefix ||
-      pathname.startsWith(`${prefix}/`)
+      url.pathname === prefix ||
+      url.pathname.startsWith(`${prefix}/`)
     ) {
       return (
-        pathname.slice(prefix.length).replace(/\/+$/, '') ||
-        '/'
+        url.pathname
+          .slice(prefix.length)
+          .replace(/\/+$/, '') || '/'
       );
     }
   }
@@ -44,137 +49,21 @@ function getAction(request) {
   return null;
 }
 
-function safeLink(value) {
-  if (value === '') return true;
-
-  if (/[\s\\\u0000-\u001f\u007f]/.test(value)) {
-    return false;
-  }
-
-  if (value.startsWith('/')) {
-    return !value.startsWith('//');
-  }
-
-  try {
-    const url = new URL(value);
-
-    return (
-      ['https:', 'mailto:', 'tel:'].includes(url.protocol) &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
-
-const linkSchema = z.string().max(1000).refine(safeLink);
-
-const imageSchema = z.string().max(500).refine(
-  (value) =>
-    value === '' ||
-    /^\/brand\/[a-zA-Z0-9_.-]+\.(png|jpg|jpeg|webp)$/i.test(value) ||
-    /^\/api\/media\/[a-f0-9-]+\.webp$/.test(value),
-);
-
-const blockSchema = z.object({
-  id: z.string().regex(/^[a-zA-Z0-9-]{1,80}$/),
-
-  type: z.enum([
-    'hero',
-    'text',
-    'products',
-    'steps',
-    'banner',
-  ]),
-
-  visible: z.boolean(),
-
-  eyebrow: z.string().max(150),
-  title: z.string().max(200),
-  text: z.string().max(2000),
-
-  image: imageSchema,
-
-  buttonText: z.string().max(80),
-  buttonUrl: linkSchema,
-
-  secondText: z.string().max(80),
-  secondUrl: linkSchema,
-
-  limit: z.number().int().min(1).max(12),
-
-  items: z.array(
-    z.object({
-      title: z.string().max(120),
-      text: z.string().max(600),
-    }).strict(),
-  ).max(6),
-}).strict().refine(
-  (block) =>
-    (!block.buttonText || Boolean(block.buttonUrl)) &&
-    (!block.secondText || Boolean(block.secondUrl)),
-
-  {
-    message: 'Düymənin mətni varsa, keçidini də daxil et.',
-  },
-);
-
-const documentSchema = z.object({
-  socials: z.array(
-    z.object({
-      label: z.string().trim().min(1).max(40),
-      url: linkSchema.refine((value) => value !== ''),
-    }).strict(),
-  ).max(12),
-
-  blocks: z.array(blockSchema).min(1).max(12),
-}).strict().refine(
-  (document) =>
-    new Set(document.blocks.map((block) => block.id)).size ===
-    document.blocks.length,
-
-  {
-    message: 'Blok identifikatorları təkrarlana bilməz.',
-  },
-);
-
-const revisionSchema = z.number()
-  .int()
-  .min(0)
-  .max(2147483646);
-
-function parse(schema, value) {
-  const result = schema.safeParse(value);
-
-  if (!result.success) {
-    const issue = result.error.issues[0];
-
-    fail(
-      `${issue.path.join('.') || 'Səhifə'}: ${issue.message}`,
-    );
-  }
-
-  return result.data;
-}
-
 async function readJson(request) {
-  const contentType = request.headers.get('content-type') || '';
+  const contentType = (
+    request.headers.get('content-type') || ''
+  ).split(';')[0].trim().toLowerCase();
 
-  if (
-    contentType.split(';')[0].trim().toLowerCase() !==
-    'application/json'
-  ) {
-    fail('JSON məlumatları tələb olunur.');
+  if (contentType !== 'application/json') {
+    fail('JSON tələb olunur.');
   }
 
   if (!request.body) {
-    fail('Sorğunun məlumatları yoxdur.');
+    fail('Sorğu boşdur.');
   }
 
   const reader = request.body.getReader();
   const chunks = [];
-
   let size = 0;
 
   try {
@@ -187,7 +76,7 @@ async function readJson(request) {
 
       if (size > 128 * 1024) {
         await reader.cancel();
-        fail('Sorğu maksimum 128 KB ola bilər.', 413);
+        fail('Sorğu çox böyükdür.', 413);
       }
 
       chunks.push(value);
@@ -203,7 +92,7 @@ async function readJson(request) {
       Buffer.concat(chunks).toString('utf8'),
     );
   } catch {
-    fail('JSON məlumatları düzgün deyil.');
+    fail('JSON düzgün deyil.');
   }
 
   if (
@@ -218,15 +107,18 @@ async function readJson(request) {
 }
 
 async function verifyMutation(request, database) {
-  const allowedOrigin = new URL(
-    process.env.APP_ORIGIN || 'https://phoenixforge.pro',
+  const appOrigin = new URL(
+    process.env.APP_ORIGIN ||
+    'https://phoenixforge.pro',
   ).origin;
 
-  if (request.headers.get('origin') !== allowedOrigin) {
+  if (request.headers.get('origin') !== appOrigin) {
     fail('Sorğunun mənbəyi qəbul edilmir.', 403);
   }
 
-  const cookie = (request.headers.get('cookie') || '')
+  const cookie = (
+    request.headers.get('cookie') || ''
+  )
     .split(';')
     .map((part) => part.trim())
     .find((part) =>
@@ -237,13 +129,14 @@ async function verifyMutation(request, database) {
     ? cookie.slice('__Secure-phnx.admin='.length)
     : '';
 
-  const provided = request.headers.get('x-csrf-token');
+  const provided =
+    request.headers.get('x-csrf-token') || '';
 
   if (
     !/^[a-f0-9]{64}$/.test(token) ||
-    !/^[a-f0-9]{64}$/.test(provided || '')
+    !/^[a-f0-9]{64}$/.test(provided)
   ) {
-    fail('Sessiyanı yenilə və yenidən cəhd et.', 403);
+    fail('Sessiyanı yenilə.', 403);
   }
 
   const tokenHash = createHash('sha256')
@@ -270,97 +163,69 @@ async function verifyMutation(request, database) {
       Buffer.from(expected, 'hex'),
     )
   ) {
-    fail('Sessiyanı yenilə və yenidən cəhd et.', 403);
+    fail('Sessiyanı yenilə.', 403);
   }
-}
-
-async function history(database) {
-  return database.sql`
-    SELECT id, created_at
-    FROM site_publications
-    ORDER BY id DESC
-    LIMIT 20
-  `;
-}
-
-async function state(database, row) {
-  if (!row) {
-    const rows = await database.sql`
-      SELECT draft, revision, updated_at
-      FROM site_content
-      WHERE id = 1
-    `;
-
-    row = rows[0];
-  }
-
-  if (!row) {
-    fail('Səhifənin məzmunu hazırlanmayıb.', 503);
-  }
-
-  return {
-    draft: row.draft,
-    revision: row.revision,
-    updated_at: row.updated_at,
-    history: await history(database),
-  };
-}
-
-async function checkChanged(database, rows) {
-  if (rows[0]) {
-    return state(database, rows[0]);
-  }
-
-  const current = await database.sql`
-    SELECT id
-    FROM site_content
-    WHERE id = 1
-  `;
-
-  if (!current[0]) {
-    fail('Səhifənin məzmunu hazırlanmayıb.', 503);
-  }
-
-  fail(
-    'Səhifə başqa yerdə dəyişdirilib. ' +
-      'Yenidən yüklə və dəyişiklikləri yoxla.',
-    409,
-  );
 }
 
 export default async function handler(request, context) {
   try {
-    const action = getAction(request);
+    const url = new URL(request.url);
+    const action = getAction(url);
 
-    const restoreMatch = /^\/restore\/([1-9]\d*)$/.exec(
-      action || '',
-    );
+    const publicMatch =
+      /^\/api\/site\/pages\/([^/]+)\/?$/.exec(
+        url.pathname,
+      ) ||
+      /^\/published\/([^/]+)$/.exec(action || '');
 
-    let allowed;
+    // Этот маршрут отдаёт только опубликованный документ.
+    if (publicMatch) {
+      if (request.method !== 'GET') {
+        return json(
+          { message: 'Bu metod dəstəklənmir.' },
+          405,
+          { Allow: 'GET' },
+        );
+      }
 
-    if (action === '/') {
-      allowed = 'GET';
-    } else if (action === '/draft') {
-      allowed = 'PUT';
-    } else if (action === '/publish' || restoreMatch) {
-      allowed = 'POST';
-    } else {
+      const page = pageKey(publicMatch[1]);
+      const database = getDatabase();
+
+      const store = createStore(
+        async (sql, params) =>
+          database.sql.unsafe(sql, params),
+        z,
+      );
+
+      return json(await store.published(page));
+    }
+
+    const restoreMatch =
+      /^\/restore\/([1-9]\d*)$/.exec(action || '');
+
+    const requiredMethod =
+      action === '/'
+        ? 'GET'
+        : action === '/draft'
+          ? 'PUT'
+          : action === '/publish' || restoreMatch
+            ? 'POST'
+            : null;
+
+    if (!requiredMethod) {
       return json(
         { message: 'Marşrut tapılmadı.' },
         404,
       );
     }
 
-    // Используем существующий вход администратора.
-    const checkUrl = new URL(request.url);
+    const authUrl = new URL(request.url);
+    authUrl.pathname = '/api/admin/me';
+    authUrl.search = '';
 
-    checkUrl.pathname = '/api/admin/me';
-    checkUrl.search = '';
-
-    const authentication = await authHandler(
-      new Request(checkUrl, {
+    const authResponse = await authHandler(
+      new Request(authUrl, {
         method: 'GET',
-
         headers: {
           cookie: request.headers.get('cookie') || '',
         },
@@ -368,130 +233,62 @@ export default async function handler(request, context) {
       context,
     );
 
-    if (!authentication.ok) {
-      return authentication;
+    if (!authResponse.ok) {
+      return authResponse;
     }
 
-    if (request.method !== allowed) {
+    if (request.method !== requiredMethod) {
       return json(
         { message: 'Bu metod dəstəklənmir.' },
         405,
-        { Allow: allowed },
+        { Allow: requiredMethod },
       );
     }
 
+    if (url.searchParams.getAll('page').length > 1) {
+      fail('Yalnız bir səhifə seç.');
+    }
+
+    const page = pageKey(
+      url.searchParams.get('page') ?? 'home',
+    );
+
     const database = getDatabase();
 
-    if (allowed === 'GET') {
-      return json(await state(database));
+    const store = createStore(
+      async (sql, params) =>
+        database.sql.unsafe(sql, params),
+      z,
+    );
+
+    if (requiredMethod === 'GET') {
+      return json(await store.state(page));
     }
 
     await verifyMutation(request, database);
 
     const body = await readJson(request);
 
-    const expectedRevision = parse(
-      revisionSchema,
-      body.expectedRevision,
-    );
-
-    let rows;
-
     if (action === '/draft') {
-      const document = parse(
-        documentSchema,
-        body.document,
-      );
-
-      rows = await database.sql`
-        UPDATE site_content
-        SET
-          draft = ${JSON.stringify(document)}::jsonb,
-          revision = revision + 1,
-          updated_at = NOW()
-        WHERE id = 1
-          AND revision = ${expectedRevision}
-        RETURNING draft, revision, updated_at
-      `;
-    } else if (action === '/publish') {
-      const current = await database.sql`
-        SELECT draft
-        FROM site_content
-        WHERE id = 1
-      `;
-
-      if (!current[0]) {
-        fail('Səhifənin məzmunu hazırlanmayıb.', 503);
-      }
-
-      parse(documentSchema, current[0].draft);
-
-      // Публикация и история сохраняются атомарно.
-      rows = await database.sql`
-        WITH changed AS (
-          UPDATE site_content
-          SET
-            published = draft,
-            revision = revision + 1,
-            updated_at = NOW()
-          WHERE id = 1
-            AND revision = ${expectedRevision}
-          RETURNING draft, published, revision, updated_at
-        ),
-        saved AS (
-          INSERT INTO site_publications(document)
-          SELECT published
-          FROM changed
-          RETURNING id
-        )
-        SELECT draft, revision, updated_at
-        FROM changed
-        WHERE EXISTS (
-          SELECT 1 FROM saved
-        )
-      `;
-    } else {
-      const id = Number(restoreMatch[1]);
-
-      if (
-        !Number.isSafeInteger(id) ||
-        id > 2147483647
-      ) {
-        fail('Versiya düzgün deyil.');
-      }
-
-      const publications = await database.sql`
-        SELECT document
-        FROM site_publications
-        WHERE id = ${id}
-      `;
-
-      if (!publications[0]) {
-        fail('Versiya tapılmadı.', 404);
-      }
-
-      const document = parse(
-        documentSchema,
-        publications[0].document,
-      );
-
-      // Восстановление меняет только черновик.
-      rows = await database.sql`
-        UPDATE site_content
-        SET
-          draft = ${JSON.stringify(document)}::jsonb,
-          revision = revision + 1,
-          updated_at = NOW()
-        WHERE id = 1
-          AND revision = ${expectedRevision}
-        RETURNING draft, revision, updated_at
-      `;
+      return json(await store.save(page, body));
     }
 
-    return json(await checkChanged(database, rows));
+    if (action === '/publish') {
+      return json(await store.publish(page, body));
+    }
+
+    return json(
+      await store.restore(
+        page,
+        restoreMatch[1],
+        body,
+      ),
+    );
   } catch (error) {
     if (
-      [400, 403, 404, 409, 413, 503].includes(error?.status)
+      [400, 403, 404, 409, 413, 503].includes(
+        error?.status,
+      )
     ) {
       return json(
         { message: error.message },

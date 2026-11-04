@@ -12,6 +12,7 @@ import { rateLimit } from 'express-rate-limit';
 import { pool } from './db.js';
 import catalogRouter from './admin-catalog.js';
 import { siteEditorRouter } from './site-content.js';
+import { adminWorksRouter } from './completed-works.js';
 
 const router = express.Router();
 const PgSessionStore = connectPgSimple(session);
@@ -248,11 +249,14 @@ router.post('/logout', async (req, res) => {
 
   res.clearCookie(cookieName, cookieOptions);
 
-  res.json({ message: 'Sessiya bağlandı.' });
+  res.json({
+    message: 'Sessiya bağlandı.',
+  });
 });
 
 router.use(requireAdmin);
 
+router.use('/completed-works', adminWorksRouter);
 router.use('/site', siteEditorRouter);
 router.use(catalogRouter);
 

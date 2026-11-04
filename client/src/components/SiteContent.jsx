@@ -20,7 +20,7 @@ function safeHref(value) {
   if (
     value.startsWith('/') &&
     !value.startsWith('//') &&
-    !value.includes('\\') &&
+    !value.includes('\\\\') &&
     !/\s/.test(value)
   ) {
     return value;
@@ -136,7 +136,11 @@ export function SiteProvider({ children }) {
   );
 }
 
-export function SiteSocials({ socials }) {
+export function SiteSocials({
+  socials,
+  renderLabel,
+  className = '',
+}) {
   const site = useContext(SiteContext);
 
   const links =
@@ -147,9 +151,12 @@ export function SiteSocials({ socials }) {
       {links.map((social, index) => (
         <ContentLink
           key={`${social.label}-${index}`}
+          className={className}
           url={social.url}
         >
-          {social.label} ↗
+          {renderLabel
+            ? renderLabel(social)
+            : `${social.label} ↗`}
         </ContentLink>
       ))}
     </>
@@ -245,7 +252,9 @@ function ProductsBlock({ limit }) {
             ) : (
               <div className="product-placeholder">
                 <span>PHNX / DESIGN CONCEPT</span>
+
                 <strong>{product.name}</strong>
+
                 <small>Şəkil əlavə edilməyib</small>
               </div>
             )}
@@ -449,6 +458,7 @@ function BlockContent({ block }) {
               </span>
 
               <h3>{item.title}</h3>
+
               <p>{item.text}</p>
             </article>
           ))}

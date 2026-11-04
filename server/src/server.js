@@ -19,6 +19,11 @@ import {
   getCategoryPath,
 } from './catalog-categories.js';
 
+import {
+  publicWorksRouter,
+  ensureCompletedWorks,
+} from './completed-works.js';
+
 const app = express();
 
 const port = Number(process.env.PORT) || 3000;
@@ -39,6 +44,7 @@ app.use('/api', (req, res, next) => {
 
 app.use('/api/media', mediaRouter);
 app.use('/api/site', publicSiteRouter);
+app.use('/api/completed-works', publicWorksRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/contact', contactRouter);
 
@@ -333,19 +339,20 @@ async function startServer() {
 
     await readCategories();
     await ensureSiteContent();
+    await ensureCompletedWorks();
 
     const server = app.listen(port, host, () => {
       console.log(`API: http://${host}:${port}`);
       console.log('PostgreSQL connected.');
       console.log('Catalog categories ready.');
       console.log('Site editor ready.');
+      console.log('Completed works ready.');
     });
 
     server.on('error', (error) => {
       console.error('HTTP server error:', error);
 
       process.exitCode = 1;
-
       pool.end().catch(console.error);
     });
 
@@ -367,11 +374,6 @@ async function startServer() {
     console.error(
       'Server startup failed:',
       error.message,
-    );
-
-    console.error(
-      'Run from the server folder: ' +
-      'node src/setup-categories.js',
     );
 
     process.exitCode = 1;

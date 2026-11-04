@@ -10,6 +10,30 @@
   node_bundler = "esbuild"
   external_node_modules = ["sharp"]
 
+# Опубликованные данные отдельных страниц
+[[redirects]]
+  from = "/api/site/pages/*"
+  to = "/.netlify/functions/site-editor/published/:splat"
+  status = 200
+
+# Публичный список выполненных работ
+[[redirects]]
+  from = "/api/completed-works"
+  to = "/.netlify/functions/works/public"
+  status = 200
+
+# Управление выполненными работами
+[[redirects]]
+  from = "/api/admin/completed-works"
+  to = "/.netlify/functions/works"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/completed-works/*"
+  to = "/.netlify/functions/works/:splat"
+  status = 200
+
+# Редактор страниц
 [[redirects]]
   from = "/api/admin/site"
   to = "/.netlify/functions/site-editor"
@@ -20,21 +44,25 @@
   to = "/.netlify/functions/site-editor/:splat"
   status = 200
 
+# Остальные административные запросы
 [[redirects]]
   from = "/api/admin/*"
   to = "/.netlify/functions/admin/:splat"
   status = 200
 
+# Изображения
 [[redirects]]
   from = "/api/media/*"
   to = "/.netlify/functions/media/:splat"
   status = 200
 
+# Остальной публичный API
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
   status = 200
 
+# Страницы React
 [[redirects]]
   from = "/*"
   to = "/index.html"
