@@ -738,6 +738,19 @@ textarea {
     font-size: 11px;
   }
 }
+
+.product-image.product-main-image {
+  object-fit: contain;
+  object-position: center;
+  background-color: #171613;
+}
+
+.builder-section .product-card-media > .product-image {
+  object-fit: contain;
+  object-position: center;
+  background-color: #171613;
+}
+
 @media (max-width: 480px) {
   .product-grid {
     grid-template-columns: 1fr;
